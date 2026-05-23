@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="ar">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>يوسف الحداد - Fitness</title>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body dir="rtl">
+
+  <header class="top-header">
+    <a href="index.html" class="logo"><i class="fa-solid fa-heart-pulse"></i> يوغا فتنس</a>
+    <div class="auth">
+      <button id="accountBtn" class="btn ghost hidden">حسابي</button>
+      <button id="logoutBtn" class="btn ghost hidden">تسجيل خروج</button>
+      <button id="loginBtn" class="btn ghost">تسجيل دخول</button>
+      <button id="signupBtn" class="btn primary">إنشاء حساب</button>
+    </div>
+  </header>
+  <div class="header-tools">
+    <button id="headerChatBtn" class="btn ghost">الشات</button>
+  </div>
+
+  <main class="container page">
+    <section class="hero text-center">
+      <h1>ابدأ رحلتك الرياضية اليوم</h1>
+      <p>مع الكابتن يوسف الحداد، خطط دايت وتمارين مصممة خصيصاً لجسمك وأهدافك.</p>
+      <button id="startNow" class="btn primary large">اشترك الآن</button>
+    </section>
+
+    <section class="grid-3">
+      <article class="card text-center">
+        <i class="fa-solid fa-apple-whole icon-large"></i>
+        <h3>خطط دايت مرنة</h3>
+        <p>أنظمة غذائية محسوبة السعرات الحرارية والماكروز تناسب روتينك اليومي.</p>
+      </article>
+      <article class="card text-center">
+        <i class="fa-solid fa-dumbbell icon-large"></i>
+        <h3>تمارين مخصصة</h3>
+        <p>جداول تمارين مدعمة بفيديوهات شرح لكل تمرين لضمان الأداء الصحيح.</p>
+      </article>
+      <article class="card text-center">
+        <i class="fa-solid fa-comments icon-large"></i>
+        <h3>متابعة مستمرة</h3>
+        <p>شات مباشر مع الكابتن للرد على استفساراتك وتحديث خطتك أسبوعياً.</p>
+      </article>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <a href="index.html" class="nav-item active"><i class="fa-solid fa-house"></i><span>الرئيسية</span></a>
+    <a href="diet.html" class="nav-item"><i class="fa-solid fa-apple-whole"></i><span>الدايت</span></a>
+    <a href="workouts.html" class="nav-item"><i class="fa-solid fa-dumbbell"></i><span>التمارين</span></a>
+    <a href="chat.html" class="nav-item"><i class="fa-solid fa-comments"></i><span>الشات</span></a>
+    <a href="progress.html" class="nav-item"><i class="fa-solid fa-chart-line"></i><span>التقدم</span></a>
+    <a href="subscriptions.html" class="nav-item"><i class="fa-solid fa-credit-card"></i><span>الاشتراكات</span></a>
+  </nav>
+
+  <div id="modalOverlay" class="modal-overlay hidden">
+    <div class="modal">
+      <button class="close-btn" id="closeModal">&times;</button>
+      <div id="modalContent"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    // استدعاء دوال قاعدة البيانات السحابية من ملف الربط
+    import { registerUserCloud, loginUserCloud } from './firebase-db.js';
+
+    const $ = s => document.querySelector(s);
+
+    function getCurrentUser() {
+      return JSON.parse(localStorage.getItem('currentUser') || 'null');
+    }
+
+    function openModal(html) {
+      $('#modalContent').innerHTML = html;
+      $('#modalOverlay').classList.remove('hidden');
+    }
+
+    function closeModal() {
+      $('#modalOverlay').classList.add('hidden');
+      $('#modalContent').innerHTML = '';
+    }
+
+    function showSignup() {
+      openModal(`
+        <h2>إنشاء حساب جديد</h2>
+        <form id="signupForm">
+          <input type="text" name="name" placeholder="الاسم الكامل" required />
+          <input type="tel" name="phone" placeholder="رقم الهاتف" required />
+          <input type="password" name="password" placeholder="كلمة السر" required />
+          <input type="password" name="confirmPassword" placeholder="تأكيد كلمة السر" required />
+          <button type="submit" class="btn primary full-width">تسجيل</button>
+        </form>
+      `);
+
+      $('#signupForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const name = fd.get('name').trim();
+        const phone = fd.get('phone').trim();
+        const password = fd.get('password');
+        const confirmPassword = fd.get('confirmPassword');
+        
+        if (!name || !phone || !password || !confirmPassword) {
+          alert('الرجاء ملء جميع الحقول');
+          return;
+        }
+        if (password !== confirmPassword) {
+          alert('كلمة السر وتأكيدها غير متطابقين');
+          return;
+        }
+
+        // استخدام الدالة السحابية لحفظ العميل في الفايربيس ليراه الكابتن فوراً
+        const user = await registerUserCloud(name, phone, password);
+        if (user) {
+          updateAuthButtons();
+          closeModal();
+        }
+      });
+    }
+
+    function showLogin() {
+      openModal(`
+        <h2>تسجيل الدخول</h2>
+        <form id="loginForm">
+          <input type="tel" name="phone" placeholder="رقم الهاتف" required />
+          <input type="password" name="password" placeholder="كلمة السر" required />
+          <button type="submit" class="btn primary full-width">دخول</button>
+        </form>
+      `);
+
+      $('#loginForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const phone = fd.get('phone').trim();
+        const password = fd.get('password');
+
+        // التحقق من الحساب والولوج عبر قاعدة البيانات السحابية
+        const user = await loginUserCloud(phone, password);
+        if (user) {
+          updateAuthButtons();
+          closeModal();
+          
+          // توجيه تلقائي للكابتن لو قام بالدخول برقمه المخصص كأدمن
+          if (phone === "01012345678") { // ضع هنا رقم هاتف الكابتن
+            location.href = 'coach.html';
+          }
+        }
+      });
+    }
+
+    function showAccount() {
+      const user = getCurrentUser();
+      if (!user) return;
+      openModal(`
+        <h2>حسابي</h2>
+        <p><strong>الاسم:</strong> ${user.name}</p>
+        <p><strong>رقم الهاتف:</strong> ${user.phone}</p>
+        <p><strong>حالة الاشتراك:</strong> ${user.subscribed ? 'نشط' : 'غير نشط'}</p>
+        <hr/>
+        <h3>تغيير كلمة السر</h3>
+        <form id="changePasswordForm">
+          <input type="password" name="newPassword" placeholder="كلمة السر الجديدة" required />
+          <button type="submit" class="btn primary">تحديث</button>
+        </form>
+      `);
+
+      $('#changePasswordForm').addEventListener('submit', e => {
+        e.preventDefault();
+        alert('ميزة تحديث كلمة السر سحابياً قيد التطوير');
+        closeModal();
+      });
+    }
+
+    function logout() {
+      localStorage.removeItem('currentUser');
+      updateAuthButtons();
+      alert('تم تسجيل الخروج');
+    }
+
+    function updateAuthButtons() {
+      const current = getCurrentUser();
+      $('#loginBtn').classList.toggle('hidden', !!current);
+      $('#signupBtn').classList.toggle('hidden', !!current);
+      $('#accountBtn').classList.toggle('hidden', !current);
+      $('#logoutBtn').classList.toggle('hidden', !current);
+    }
+
+    document.addEventListener('click', e => {
+      if (e.target.id === 'closeModal') closeModal();
+    });
+
+    document.addEventListener('DOMContentLoaded', () => {
+      $('#signupBtn') && $('#signupBtn').addEventListener('click', showSignup);
+      $('#startNow') && $('#startNow').addEventListener('click', showSignup);
+      $('#loginBtn') && $('#loginBtn').addEventListener('click', showLogin);
+      $('#accountBtn') && $('#accountBtn').addEventListener('click', showAccount);
+      $('#logoutBtn') && $('#logoutBtn').addEventListener('click', logout);
+      $('#headerChatBtn') && $('#headerChatBtn').addEventListener('click', () => { location.href = 'chat.html'; });
+      $('#modalOverlay') && $('#modalOverlay').addEventListener('click', e => {
+        if (e.target === $('#modalOverlay')) closeModal();
+      });
+      updateAuthButtons();
+    });
+  </script>
+</body>
+</html>
